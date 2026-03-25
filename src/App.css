@@ -1,0 +1,8 @@
+/* App-specific styles */
+.hover-scale {
+  transition: transform 0.2s ease;
+}
+
+.hover-scale:hover {
+  transform: scale(1.1);
+}
