@@ -1,9 +1,47 @@
-import { Row, Col, Form } from 'react-bootstrap'
+import { Row, Col, Form, Alert } from 'react-bootstrap'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Mail, Globe, User, Send } from 'lucide-react'
 import BorderGlow from './BorderGlow'
 
 const Contact = () => {
+  const [result, setResult] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsSubmitting(true);
+    setResult(null);
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    formData.append("access_key", "bd9ab4e8-4ac2-406b-bd46-564030628320");
+    formData.append("subject", "New Contact Form Submission from Portfolio");
+    formData.append("from_name", (formData.get("name") as string) || "Portfolio Visitor");
+
+    try {
+      const res = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: {
+          Accept: "application/json"
+        },
+        body: formData
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        setResult("Message sent successfully!");
+        form.reset();
+      } else {
+        setResult(data.message || "Something went wrong.");
+      }
+    } catch (error: any) {
+      console.error("Form submission error:", error);
+      setResult(error.message || "Failed to send message. Please try again.");
+    }
+    setIsSubmitting(false);
+  };
+
   return (
     <section id="contact" className="py-5">
       <motion.div
@@ -36,7 +74,7 @@ const Contact = () => {
                   <p className="text-muted mb-5 lead fs-6">
                     I'm currently specialized in building high-performance digital ecosystems. Whether you have a specific inquiry or just want to collaborate, I'm just an email away.
                   </p>
-                  
+
                   <motion.div
                     className="mb-5 d-flex align-items-center"
                     whileHover={{ x: 10 }}
@@ -67,32 +105,34 @@ const Contact = () => {
                 </Col>
 
                 <Col md={7} className="p-4 p-md-5">
-                  <Form>
+                  <Form onSubmit={onSubmit}>
+                    {result && <Alert variant={result.includes("success") ? "success" : "danger"} className="mb-4">{result}</Alert>}
                     <Row>
                       <Col md={6} className="mb-4">
                         <Form.Group controlId="name">
                           <Form.Label className="text-muted small fw-bold mb-2">FULL NAME</Form.Label>
-                          <Form.Control type="text" className="border border-white border-opacity-5 text-white p-3 rounded-3" style={{ background: 'rgba(255,255,255,0.03)' }} placeholder="John Doe" />
+                          <Form.Control name="name" required type="text" className="border border-white border-opacity-5 text-white p-3 rounded-3" style={{ background: 'rgba(255,255,255,0.03)' }} placeholder="John Doe" />
                         </Form.Group>
                       </Col>
                       <Col md={6} className="mb-4">
                         <Form.Group controlId="email">
                           <Form.Label className="text-muted small fw-bold mb-2">EMAIL ADDRESS</Form.Label>
-                          <Form.Control type="email" className="border border-white border-opacity-5 text-white p-3 rounded-3" style={{ background: 'rgba(255,255,255,0.03)' }} placeholder="john@example.com" />
+                          <Form.Control name="email" required type="email" className="border border-white border-opacity-5 text-white p-3 rounded-3" style={{ background: 'rgba(255,255,255,0.03)' }} placeholder="john@example.com" />
                         </Form.Group>
                       </Col>
                     </Row>
                     <Form.Group className="mb-5" controlId="message">
                       <Form.Label className="text-muted small fw-bold mb-2">YOUR MESSAGE</Form.Label>
-                      <Form.Control as="textarea" rows={4} className="border border-white border-opacity-5 text-white p-3 rounded-3" style={{ background: 'rgba(255,255,255,0.03)' }} placeholder="Tell me about your project..." />
+                      <Form.Control name="message" required as="textarea" rows={4} className="border border-white border-opacity-5 text-white p-3 rounded-3" style={{ background: 'rgba(255,255,255,0.03)' }} placeholder="Tell me about your project..." />
                     </Form.Group>
                     <motion.button
                       whileHover={{ scale: 1.01 }}
                       whileTap={{ scale: 0.99 }}
+                      disabled={isSubmitting}
                       type="submit"
                       className="btn btn-primary btn-lg w-100 py-3 fw-bold rounded-pill shadow-lg d-flex align-items-center justify-content-center gap-2"
                     >
-                      Send Message <Send size={18} />
+                      {isSubmitting ? "Sending..." : "Send Message"} {!isSubmitting && <Send size={18} />}
                     </motion.button>
                   </Form>
                 </Col>
